@@ -12,12 +12,10 @@ PostgreSQL data is persisted in the `postgres_data` Docker volume.
    match an active administrator in the database; the sample database uses
    `morgan@kotova.example`.
 2. Start both containers with `docker compose up --build`.
-3. Open the app at <http://localhost:8000> and the simulator at
+3. Open the app at <http://localhost:8011:80>, <http://localhost:8010:80>, <http://localhost:8012:80>, and optionally the data-simulator at
    <http://localhost:8002>.
 
-If port 8000 is already in use, choose another host port, for example
-`APP_PORT=8001 docker compose up --build`. The simulator UI remains on port
-8002 unless `SIMULATOR_PORT` is also changed.
+When changing the opened app, always choose (or re-choose) the profile to get set credentials. 
 
 The database is not published to the host; the app reaches it over the
 Compose-only network. The database schema and sample records are initialized
@@ -58,3 +56,14 @@ in Helsinki, Espoo, and Vantaa.
 The UI/API is a local development prototype. It has basic employee
 authentication but is not a hardened public production service; do not expose
 it to an untrusted network.
+
+## End-to-end tests
+
+The Playwright tests serve the frontend locally and mock API responses, so they
+do not require running the application containers or database.
+
+```sh
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
