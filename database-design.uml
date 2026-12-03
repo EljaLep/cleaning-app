@@ -1,0 +1,94 @@
+@startuml
+hide methods
+skinparam classAttributeIconSize 0
+
+class Employee <<abstract>> {
+  + employee_id : UUID <<PK>>
+  --
+  full_name : VARCHAR
+  email : VARCHAR <<UNIQUE>>
+  phone : VARCHAR
+  is_active : BOOLEAN
+}
+
+class Cleaner {
+  + employee_id : UUID <<PK, FK>>
+}
+
+class Administrator {
+  + employee_id : UUID <<PK, FK>>
+}
+
+class Customer {
+  + customer_id : UUID <<PK>>
+  --
+  full_name : VARCHAR
+  email : VARCHAR
+  phone : VARCHAR
+  created_at : TIMESTAMP
+}
+
+class CleaningRequest {
+  + request_id : UUID <<PK>>
+  --
+  customer_id : UUID <<FK>>
+  service_type : VARCHAR
+  home_size : VARCHAR
+  service_address : VARCHAR
+  preferred_date : DATE
+  notes : TEXT
+  status : RequestStatus
+  created_at : TIMESTAMP
+}
+
+class CleanerCalendar {
+  + calendar_id : UUID <<PK>>
+  --
+  cleaner_id : UUID <<FK, UNIQUE>>
+  timezone : VARCHAR
+  created_at : TIMESTAMP
+}
+
+class Task {
+  + task_id : UUID <<PK>>
+  --
+  request_id : UUID <<FK, UNIQUE>>
+  calendar_id : UUID <<FK>>
+  assigned_by_admin_id : UUID <<FK>>
+  scheduled_start : TIMESTAMP
+  scheduled_end : TIMESTAMP
+  status : TaskStatus
+  created_at : TIMESTAMP
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  CANCELLED
+}
+
+enum TaskStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+Employee <|-- Cleaner
+Employee <|-- Administrator
+
+Customer "1" -- "0..*" CleaningRequest : submits
+CleaningRequest "1" -- "0..1" Task : fulfilled by
+Cleaner "1" -- "1" CleanerCalendar : owns
+CleanerCalendar "1" -- "0..*" Task : schedules
+Administrator "1" -- "0..*" Task : assigns
+
+note right of Task
+  A task is placed on a cleaner's calendar
+  by an administrator. A pending request
+  has no task until it is accepted and scheduled.
+  Scheduled times must not overlap on one calendar.
+  An active task prevents its request from being
+  cancelled or returned to pending.
+end note
+@enduml

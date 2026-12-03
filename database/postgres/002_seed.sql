@@ -1,0 +1,23 @@
+INSERT INTO employees (employee_id, full_name, email, phone) VALUES
+    ('00000000-0000-4000-8000-000000000001', 'Morgan Ellis', 'morgan@kotova.example', '+358 40 000 0001'),
+    ('00000000-0000-4000-8000-000000000002', 'Alex Morgan', 'alex@kotova.example', '+358 40 000 0002'),
+    ('00000000-0000-4000-8000-000000000003', 'Taylor Reed', 'taylor@kotova.example', '+358 40 000 0003'),
+    ('00000000-0000-4000-8000-000000000004', 'Sam Kim', 'sam@kotova.example', '+358 40 000 0004')
+ON CONFLICT (employee_id) DO NOTHING;
+
+INSERT INTO administrators (employee_id) VALUES
+    ('00000000-0000-4000-8000-000000000001')
+ON CONFLICT (employee_id) DO NOTHING;
+
+INSERT INTO cleaners (employee_id) VALUES
+    ('00000000-0000-4000-8000-000000000002'),
+    ('00000000-0000-4000-8000-000000000003'),
+    ('00000000-0000-4000-8000-000000000004')
+ON CONFLICT (employee_id) DO NOTHING;
+
+INSERT INTO cleaner_calendars (calendar_id, cleaner_id, timezone) VALUES
+    ('30000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Europe/Helsinki'),
+    ('30000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', 'Europe/Helsinki'),
+    ('30000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000004', 'Europe/Helsinki')
+ON CONFLICT (calendar_id) DO NOTHING;
+

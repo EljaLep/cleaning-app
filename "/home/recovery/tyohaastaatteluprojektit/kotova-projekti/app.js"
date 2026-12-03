@@ -1,0 +1,69 @@
+document.querySelector('#cleaner-all-tasks')?.addEventListener('click', async (event) => {
+  const confirm = event.target.closest('[data-cleaner-confirm]');
+  const decline = event.target.closest('[data-cleaner-decline]');
+  const start = event.target.closest('[data-cleaner-start]');
+  const complete = event.target.closest('[data-cleaner-complete]');
+  const report = event.target.closest('[data-cleaner-report]');
+  const button = confirm || decline || start || complete || report;
+  if (!button) return;
+  button.disabled = true;
+  try {
+    if (confirm) {
+      await api(`/api/tasks/${encodeURIComponent(confirm.dataset.cleanerConfirm)}/confirm`, { method: 'POST' });
+      showToast('Task confirmed.');
+    } else if (decline) {
+      await api(`/api/tasks/${encodeURIComponent(decline.dataset.cleanerDecline)}/decline`, { method: 'POST' });
+      showToast('Task declined and returned to management.');
+    } else if (start) {
+      await api(`/api/tasks/${encodeURIComponent(start.dataset.cleanerStart)}/start`, { method: 'POST' });
+      showToast('Task started.');
+    } else if (complete) {
+      await api(`/api/tasks/${encodeURIComponent(complete.dataset.cleanerComplete)}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ outcome: 'completed' }),
+      });
+      showToast('Task marked complete.');
+    } else {
+      const taskId = report.dataset.cleanerReport;
+      const issue = document.querySelector(`[data-cleaner-issue-for="${CSS.escape(taskId)}"]`).value.trim();
+      if (!issue) {
+        showToast('Describe the issue before submitting.');
+        return;
+      }
+      await api(`/api/tasks/${encodeURIComponent(taskId)}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ outcome: 'issue', issue }),
+      });
+      showToast('Issue sent to management for review.');
+    }
+    await Promise.all([cleanerCalendar.refresh(), refreshCleanerTasks()]);
+    clearApiError();
+  } catch (error) {
+    showApiError(error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.querySelector('#new-task-card')?.addEventListener('click', async (event) => {
+  const confirm = event.target.closest('[data-new-task-confirm]');
+  const decline = event.target.closest('[data-new-task-decline]');
+  const button = confirm || decline;
+  if (!button) return;
+  button.disabled = true;
+  try {
+    if (confirm) {
+      await api(`/api/tasks/${encodeURIComponent(confirm.dataset.newTaskConfirm)}/confirm`, { method: 'POST' });
+      showToast('Task accepted.');
+    } else {
+      await api(`/api/tasks/${encodeURIComponent(decline.dataset.newTaskDecline)}/decline`, { method: 'POST' });
+      showToast('Task declined and returned to management.');
+    }
+    await refreshCleanerTasks();
+    clearApiError();
+  } catch (error) {
+    showApiError(error);
+  } finally {
+    button.disabled = false;
+  }
+});

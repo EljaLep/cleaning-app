@@ -1,0 +1,137 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kotova
+      POSTGRES_USER: kotova
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or your environment}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/postgres/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./database/postgres/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kotova -d kotova"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.2
+
+  app:
+    build: .
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: kotova
+      DATABASE_USER: kotova
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or your environment}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in .env or your environment}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env or your environment}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DEMO_PROFILE_SWITCHING: ${DEMO_PROFILE_SWITCHING:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.3
+
+  simulator:
+    build:
+      context: .
+      dockerfile: simulator/Dockerfile
+    environment:
+      MAIN_API_URL: http://app:8000
+      APP_PUBLIC_URL: http://localhost:${APP_PORT:-8000}
+      SIMULATOR_CLEANER_CREDENTIALS: ${SIMULATOR_CLEANER_CREDENTIALS:-}
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SIMULATOR_PORT:-8002}:8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    container_name: simulator
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.4
+
+  manager-web:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        PORTAL: manager
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${MANAGER_PORT:-8010}:80"
+    restart: unless-stopped
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.10
+
+  customer-web:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        PORTAL: customer
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CUSTOMER_PORT:-8011}:80"
+    restart: unless-stopped
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.11
+
+  cleaner-web:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        PORTAL: cleaner
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CLEANER_PORT:-8012}:80"
+    restart: unless-stopped
+    networks:
+      kotova_net:
+        ipv4_address: 172.28.0.12
+
+networks:
+  kotova_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  postgres_data:

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kotova Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="simulator.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand">Kotova <span>Simulator</span></a>
+      <a class="app-link" href="http://localhost:8000">Open Kotova app ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">TEST ENVIRONMENT</p>
+        <h1>Run the service on simulated time.</h1>
+        <p>Generate fictional customers, accelerate the shared clock, and observe cleaner activity against scheduled tasks.</p>
+      </section>
+
+      <div class="status-bar">
+        <span class="status-dot" id="status-dot"></span>
+        <strong id="clock-status">Connecting…</strong>
+        <span id="clock-label"></span>
+        <span class="status-spacer"></span>
+        <span><strong id="request-count">0</strong> generated requests</span>
+        <span><strong id="completion-count">0</strong> completion attempts</span>
+      </div>
+
+      <div class="main-grid">
+        <section class="panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">SHARED CLOCK</p><h2>Simulation controls</h2></div>
+          </div>
+          <form id="control-form">
+            <label>Simulated date and time
+              <input id="simulated-local" name="simulated_local" type="datetime-local" required>
+            </label>
+            <label>Clock speed multiplier (×)
+              <input id="rate" name="rate" type="number" min="0.1" max="1000" step="0.1" value="1" required>
+            </label>
+            <label class="toggle"><input id="clock-running" type="checkbox"> Run the clock</label>
+            <label class="toggle"><input id="actors-running" type="checkbox"> Enable autonomous customer and cleaner actors</label>
+            <button class="primary" type="submit">Apply controls</button>
+            <p class="hint">Clock changes are shared with the Kotova app and interpreted in Europe/Helsinki time.</p>
+          </form>
+
+          <div class="divider"></div>
+          <div class="panel-heading">
+            <div><p class="eyebrow">CUSTOMER ACTOR</p><h2>Generate requests</h2></div>
+          </div>
+          <form id="generate-form" class="generate-form">
+            <label>Number of requests
+              <input id="generate-count" type="number" min="1" max="50" value="3" required>
+            </label>
+            <button class="secondary" type="submit">Send customer requests</button>
+          </form>
+          <p class="hint">Requests use made-up customer details and real public addresses around Helsinki, Espoo, and Vantaa.</p>
+          <div class="message" id="message" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="panel activity-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">SIMULATOR ACTIVITY</p><h2>Event log</h2></div>
+            <span class="live-pill">LIVE</span>
+          </div>
+          <ul class="event-list" id="event-list"></ul>
+        </section>
+      </div>
+
+      <section class="panel gaps-panel">
+        <p class="eyebrow">WORKFLOW COVERAGE</p>
+        <h2>Cleaner task workflow</h2>
+        <ul>
+          <li>Cleaner actors authenticate with their own employee account, start assigned tasks, and report completed work.</li>
+          <li>Some simulated cleaners report an issue instead; managers can resolve it from the Completion issues queue in the app.</li>
+          <li>Set up cleaner accounts in the app, then map their emails to passwords in <code>SIMULATOR_CLEANER_CREDENTIALS</code> in <code>.env</code> to enable autonomous cleaner actors.</li>
+        </ul>
+        <p class="hint" id="cleaner-actor-hint">Customer generation and simulated time work without cleaner credentials; autonomous cleaner actions require configured cleaner accounts.</p>
+      </section>
+    </main>
+  </body>
+</html>

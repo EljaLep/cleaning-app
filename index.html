@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>Kotova — Cleaning operations</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="portal-config.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Kotova home">
+        <img class="brand-mark" src="logo.png" alt="">
+        <span>Kotova</span>
+      </a>
+      <nav class="role-nav" aria-label="Choose a portal">
+        <button class="role-button" data-view="manager" data-manager-only hidden>Management</button>
+        <button class="role-button" data-view="customer">Customer</button>
+        <button class="role-button" data-view="cleaner" data-employee-only hidden>Cleaner</button>
+      </nav>
+      <div class="simulated-clock" id="simulated-clock" aria-live="polite">Connecting to simulated clock…</div>
+      <div class="user-chip">
+        <button class="profile-trigger" id="profile-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profile-menu">
+          <span class="avatar" id="user-avatar">?</span>
+          <span class="user-name" id="user-name">Guest</span>
+          <span class="profile-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="profile-menu" id="profile-menu" hidden>
+          <p class="profile-menu-title" id="profile-menu-title">Choose a profile</p>
+          <div class="profile-options" id="profile-options" role="list"></div>
+          <div class="profile-menu-actions">
+            <button class="button button-secondary" id="signin-button" type="button">Staff sign in</button>
+            <button class="button button-secondary" id="signout-button" type="button" hidden>Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="api-error" id="api-error" role="alert" hidden></div>
+      <section class="view" id="login-view" aria-labelledby="login-title" hidden>
+        <div class="page-heading"><div><p class="eyebrow">KOTOVA TEAM</p><h1 id="login-title">Staff sign in</h1><p class="muted">Use your Kotova employee email and password.</p></div></div>
+        <form id="login-form" class="panel login-form">
+          <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="button button-primary" type="submit">Sign in</button>
+          <p class="form-footnote">Ask an administrator to set up or reset your cleaner account.</p>
+        </form>
+      </section>
+
+      <section class="view" id="manager-view" aria-labelledby="manager-title" hidden>
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow" id="manager-date"></p>
+            <h1 id="manager-title"><span id="manager-greeting">Management overview</span> <span aria-hidden="true">✳</span></h1>
+            <p class="muted">Here’s what’s happening with your cleaning operations.</p>
+          </div>
+          <button class="button button-primary" data-go="customer">＋ <span>New request</span></button>
+        </div>
+
+        <div class="stats-grid" aria-label="Operations summary">
+          <article class="stat-card"><span class="stat-icon mint" aria-hidden="true">▦</span><span class="stat-label">Today’s jobs</span><strong id="today-count">0</strong><span class="stat-note">Across all cleaners</span></article>
+          <article class="stat-card"><span class="stat-icon peach" aria-hidden="true">◷</span><span class="stat-label">Needs assigning</span><strong id="unassigned-count">0</strong><span class="stat-note">Requests waiting for a cleaner</span></article>
+          <article class="stat-card"><span class="stat-icon lilac" aria-hidden="true">✓</span><span class="stat-label">Completed this week</span><strong id="completed-count">0</strong><span class="stat-note">Looking good this week</span></article>
+        </div>
+
+        <section class="panel map-panel" aria-labelledby="map-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="map-title">Customer locations</h2>
+              <p class="muted">All customer addresses from cleaning requests, plotted on OpenStreetMap.</p>
+            </div>
+            <span class="count-pill" id="map-pill">0 locations</span>
+          </div>
+          <div id="map-container" role="region" aria-label="Customer locations"></div>
+          <p id="map-empty" class="empty-state" hidden>
+            <span>◌</span>No customer addresses with map locations yet.
+          </p>
+        </section>
+
+        <div class="content-grid">
+          <section class="panel requests-panel" aria-labelledby="requests-title">
+            <div class="panel-heading">
+              <div><h2 id="requests-title">Incoming requests</h2><p class="muted">Review requests and assign a cleaner.</p></div>
+              <div class="calendar-controls">
+                <button class="button button-secondary" id="auto-schedule-all" type="button">Auto-assign all</button>
+                <span class="count-pill" id="request-pill">0 open</span>
+              </div>
+            </div>
+            <div id="requests-list" class="request-list"></div>
+          </section>
+          <aside class="panel team-panel" aria-labelledby="team-title">
+            <div class="panel-heading"><div><h2 id="team-title">Your team</h2><p class="muted">Full weekly calendars for each cleaner</p></div><span class="more-button" aria-hidden="true">···</span></div>
+            <div class="team-calendars" id="team-list"><div class="empty-state">Loading cleaner schedules…</div></div>
+            <div class="team-tip" id="team-summary">Showing weekly schedules for all active cleaners.</div>
+          </aside>
+        </div>
+        <section class="panel workflow-panel" aria-labelledby="tasks-title">
+          <div class="panel-heading"><div><h2 id="tasks-title">Scheduled tasks</h2><p class="muted">Reschedule or cancel upcoming work.</p></div></div>
+          <div id="manager-tasks" class="request-list"></div>
+        </section>
+        <section class="panel workflow-panel" aria-labelledby="issues-title">
+          <div class="panel-heading"><div><h2 id="issues-title">Completion issues</h2><p class="muted">Review cleaner reports and record a resolution.</p></div></div>
+          <div id="completion-reports" class="request-list"></div>
+        </section>
+        <section class="panel workflow-panel" aria-labelledby="credentials-title">
+          <div class="panel-heading"><div><h2 id="credentials-title">Cleaner accounts</h2><p class="muted">Set or reset a cleaner’s sign-in password.</p></div></div>
+          <form id="credentials-form" class="credentials-form">
+            <label>Cleaner<select name="cleaner_id" required></select></label>
+            <label>New password<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
+            <button class="button button-primary" type="submit">Save password</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="view" id="customer-view" aria-labelledby="customer-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">A FRESH START, MADE SIMPLE</p><h1 id="customer-title">Book a cleaning</h1><p class="muted">Tell us a little about your place and we’ll take it from here.</p></div>
+        </div>
+        <div class="customer-layout">
+          <form id="request-form" class="panel booking-form">
+            <div class="form-section">
+              <h2>About your home</h2>
+              <div class="field-row">
+                <label>Full name<input name="name" autocomplete="name" required></label>
+                <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+              </div>
+              <label>Cleaning address<input name="address" autocomplete="street-address" placeholder="Street address, city" required></label>
+              <div class="field-row">
+                <label>Home size<select name="size" required><option value="">Select size</option><option>Studio / 1 bedroom</option><option>2 bedrooms</option><option>3 bedrooms</option><option>4+ bedrooms</option></select></label>
+                <label>Type of cleaning<select name="service" required><option value="">Select a service</option><option>Standard clean</option><option>Deep clean</option><option>Move in / move out</option></select></label>
+              </div>
+            </div>
+            <div class="form-section">
+              <h2>Choose a day</h2>
+              <label>Preferred date<input name="date" type="date" required></label>
+              <label>Anything else we should know? <span class="optional">(optional)</span><textarea name="notes" rows="3" placeholder="Pets, access instructions, or special requests"></textarea></label>
+            </div>
+            <button class="button button-primary submit-button" type="submit">Send cleaning request <span aria-hidden="true">→</span></button>
+            <p class="form-footnote">We’ll be in touch to confirm your appointment.</p>
+          </form>
+          <aside class="booking-aside">
+            <div class="aside-illustration" aria-hidden="true"><span>✦</span><span>✧</span><span>✳</span><div class="sparkle-home">⌂</div></div>
+            <h2>A little more time for you.</h2><p class="muted">Our friendly, vetted cleaners help make your home feel like your favourite place again.</p>
+            <div class="trust-item"><span>✓</span> A cleaner you can trust</div>
+            <div class="trust-item"><span>✓</span> Flexible scheduling</div>
+            <div class="trust-item"><span>✓</span> A home that feels like new</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="cleaner-view" aria-labelledby="cleaner-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow" id="cleaner-date"></p><h1 id="cleaner-title">Your schedule</h1><p class="muted">Here’s your week at a glance. You’ve got this!</p></div>
+          <div class="calendar-controls">
+            <label class="sr-only" for="calendar-cleaner">Cleaner calendar</label>
+            <select id="calendar-cleaner" aria-label="Cleaner calendar" hidden></select>
+          </div>
+        </div>
+        <section class="panel new-task-panel" aria-labelledby="new-task-title" hidden>
+          <div class="panel-heading"><div><h2 id="new-task-title">New task</h2><p class="muted">A cleaning task has been assigned to you.</p></div></div>
+          <div id="new-task-card" class="new-task-card"></div>
+        </section>
+
+        <section class="panel schedule-panel" aria-labelledby="schedule-title">
+          <div class="panel-heading"><div><h2 id="schedule-title">Weekly calendar</h2><p class="muted">Select a task to view details and available actions.</p></div></div>
+          <div id="cleaner-calendar" aria-label="Cleaner weekly calendar"></div>
+          <section class="calendar-task-detail" id="calendar-task-detail" aria-live="polite" hidden>
+            <div class="panel-heading"><div><h3 id="calendar-task-title"></h3><p class="muted" id="calendar-task-description"></p></div></div>
+            <div id="calendar-task-actions" class="task-actions"></div>
+          </section>
+        </section>
+        <section class="panel workflow-panel" aria-labelledby="cleaner-all-tasks-title">
+          <div class="panel-heading"><div><h2 id="cleaner-all-tasks-title">All tasks</h2><p class="muted">Every task assigned to you.</p></div></div>
+          <div id="cleaner-all-tasks" class="request-list"></div>
+        </section>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
